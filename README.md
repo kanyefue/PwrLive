@@ -10,11 +10,6 @@ Shows load, generation mix, renewables share, day-ahead price (today + tomorrow)
 
 `npm run dev` and `npm run preview` also run the `/api` functions (see `vite.config.js`), so local development gets the same live data as Vercel. Upstream errors are printed in the terminal as `[api/ec] …`.
 
-## Deploy to Vercel
-Push this folder to a Git repo and import it in Vercel (framework: Vite, auto-detected), or run `npx vercel`.
-`api/ec.js` becomes a serverless proxy at `/api/ec`: it avoids CORS issues and lets Vercel's CDN cache responses,
-so all viewers share upstream requests (the public API allows ~2 requests/min per endpoint).
-
 ## Notes
 - Data: Energy-Charts / Fraunhofer ISE (CC BY 4.0), based on ENTSO-E Transparency. Please keep the attribution.
 - Some day-ahead prices on Energy-Charts are licensed for private/internal use only – check the `license_info` field before running a commercial site.
