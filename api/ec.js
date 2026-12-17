@@ -18,7 +18,8 @@ export default async function handler(req, res) {
     return res.status(200).send(hit.body);
   }
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'pwrlive (+https://github.com)' } });
+    // fail fast: without a timeout a silent upstream keeps the function (and every queued request) waiting
+    const r = await fetch(url, { headers: { 'User-Agent': 'pwrlive (+https://github.com/kanyefue/PwrLive)', Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
     const body = await r.text();
     if (r.ok) {
       cache.set(key, { at: Date.now(), body });
@@ -32,8 +33,9 @@ export default async function handler(req, res) {
     let detail = body.slice(0, 200); try { detail = JSON.parse(body).detail ?? detail; } catch { /* plain text */ }
     return res.status(r.status).json({ error: `upstream ${r.status}`, detail: typeof detail === 'string' ? detail : JSON.stringify(detail).slice(0, 200) });
   } catch (e) {
-    console.warn(`[api/ec] unreachable ${key}: ${e.message}`);
+    const timeout = e.name === 'TimeoutError' || e.name === 'AbortError';
+    console.warn(`[api/ec] ${timeout ? 'timeout' : 'unreachable'} ${key}: ${e.message}`);
     if (hit) return res.status(200).send(hit.body);
-    return res.status(502).json({ error: 'upstream unreachable' });
+    return res.status(timeout ? 504 : 502).json({ error: timeout ? 'upstream timeout' : 'upstream unreachable' });
   }
 }

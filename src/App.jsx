@@ -124,7 +124,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <div className="logo">Hz pwr<span>live</span> Europe</div>
+        <div className="logo">pwr<span>live</span> Europe</div>
         <div className="seg" role="group" aria-label="Map colour">
           {Object.entries(METRICS).map(([k, v]) => <button key={k} className={metric === k ? 'on' : ''} onClick={() => setMetric(k)}>{v.label}</button>)}
         </div>

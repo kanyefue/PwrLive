@@ -91,17 +91,17 @@ function queued(ep, fn) {
 async function getJSON(path, params) {
   const qs = new URLSearchParams(params).toString();
   let r = null;
-  try { r = await fetch(`/api/ec?path=${path}&${qs}`); } catch { /* no proxy */ }
+  try { r = await fetch(`/api/ec?path=${path}&${qs}`, { signal: AbortSignal.timeout(15000) }); } catch { /* no proxy or proxy timed out */ }
   if (r && (r.headers.get('content-type') || '').includes('json')) {
     if (r.ok) return r.json();
-    let msg = `HTTP ${r.status}`; try { const j = await r.json(); if (j.detail || j.error) msg += ` – ${j.detail || j.error}`; } catch { /* body not JSON */ }
-    if (r.status === 404 || r.status === 422 || r.status === 400) msg = 'no data for this country';
-    if (r.status === 429) msg = 'rate limit reached, retrying later';
-    throw new Error(msg);
+    if (r.status === 404 || r.status === 422 || r.status === 400) throw new Error('no data for this country');
+    if (r.status === 429) throw new Error('rate limit reached, retrying later');
+    // 5xx: the server could not reach the API, so try it straight from the browser below
   }
-  // no proxy (e.g. a static host): call the API directly from the browser
-  const d = await fetch(`${API}/${path}?${qs}`, { cache: 'no-store' }).catch(() => { throw new Error('API unreachable (browser blocked the request)'); });
-  if (!d.ok) throw new Error(`HTTP ${d.status}`);
+  let d;
+  try { d = await fetch(`${API}/${path}?${qs}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) }); }
+  catch { throw new Error(r ? `API unreachable (proxy HTTP ${r.status}, direct request blocked)` : 'API unreachable'); }
+  if (!d.ok) throw new Error(d.status === 429 ? 'rate limit reached, retrying later' : `HTTP ${d.status}`);
   return d.json();
 }
 
