@@ -18,8 +18,15 @@ export default async function handler(req, res) {
     return res.status(200).send(hit.body);
   }
   try {
-    // fail fast: without a timeout a silent upstream keeps the function (and every queued request) waiting
-    const r = await fetch(url, { headers: { 'User-Agent': 'pwrlive (+https://github.com/kanyefue/PwrLive)', Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+    // fail within the time limit instead of hanging; try HTTPS first, then plain HTTP
+    // (the API has been seen redirecting https -> http, which can stall some clients)
+    const headers = { 'User-Agent': 'pwrlive (+https://github.com/kanyefue/PwrLive)', Accept: 'application/json' };
+    let r;
+    try { r = await fetch(url, { headers, signal: AbortSignal.timeout(12000) }); }
+    catch (e1) {
+      console.warn(`[api/ec] https failed (${e1.name}), retrying over http: ${key}`);
+      r = await fetch(key.replace('https://', 'http://'), { headers, signal: AbortSignal.timeout(12000) });
+    }
     const body = await r.text();
     if (r.ok) {
       cache.set(key, { at: Date.now(), body });

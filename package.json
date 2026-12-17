@@ -7,3 +7,11 @@
   "dependencies": { "react": "18.3.1", "react-dom": "18.3.1", "topojson-client": "3.1.0", "world-atlas": "2.0.2" },
   "devDependencies": { "@vitejs/plugin-react": "4.3.4", "vite": "5.4.11" }
 }
+
+{
+  "framework": "vite",
+  "buildCommand": "vite build",
+  "outputDirectory": "dist",
+  "regions": ["fra1"],
+  "functions": { "api/*.js": { "maxDuration": 30 } }
+}
