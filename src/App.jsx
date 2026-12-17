@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import EuroMap from './EuroMap.jsx';
 import FrequencyMeter from './FrequencyMeter.jsx';
 import Dashboard from './Dashboard.jsx';
@@ -159,6 +160,7 @@ export default function App() {
         Generation data lag 45–90 min · CO₂ is an estimate · IT, NO, SE, DK use one reference price zone (IT-North, NO2, SE3, DK1) ·
         n/a = no data from the source for this country (hover for the reason)
       </footer>
+      <Analytics />
     </div>
   );
 }
