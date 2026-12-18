@@ -2,6 +2,10 @@
 // through vite.config.js, inside `npm run dev` / `npm run preview`. It avoids browser CORS issues, caches
 // responses (in memory + Vercel CDN) and logs upstream errors, because the public API allows only
 // ~2 requests per minute per endpoint.
+import { entsoe, supports } from '../lib/entsoe.js';
+
+// With an ENTSOE_TOKEN environment variable (Vercel → Settings → Environment Variables),
+// generation, prices and flows come from the official ENTSO-E API; otherwise from Energy-Charts.
 const TTL = { public_power: 300, price: 900, cbpf: 300, frequency: 30 };
 const cache = new Map();
 
@@ -16,6 +20,21 @@ export default async function handler(req, res) {
   if (hit && Date.now() - hit.at < ttl * 1000) {
     res.setHeader('Cache-Control', `public, s-maxage=${ttl}, stale-while-revalidate=${ttl * 4}`);
     return res.status(200).send(hit.body);
+  }
+  const token = process.env.ENTSOE_TOKEN;
+  if (token && supports(path)) {
+    try {
+      const body = JSON.stringify(await entsoe(path, query, token));
+      cache.set(key, { at: Date.now(), body });
+      if (cache.size > 500) cache.delete(cache.keys().next().value);
+      res.setHeader('Cache-Control', `public, s-maxage=${ttl}, stale-while-revalidate=${ttl * 4}`);
+      return res.status(200).send(body);
+    } catch (e) {
+      if (e.status === 404) return res.status(404).json({ error: 'no data', detail: e.message });
+      console.warn(`[api/ec] ENTSO-E ${path} ${JSON.stringify(query)}: ${e.message}`);
+      if (hit) return res.status(200).send(hit.body);
+      return res.status(e.status === 429 ? 429 : 502).json({ error: 'ENTSO-E unavailable', detail: e.message });
+    }
   }
   try {
     // fail within the time limit instead of hanging; try HTTPS first, then plain HTTP

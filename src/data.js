@@ -9,7 +9,7 @@ export const COUNTRIES = {
   CY: ['Cyprus', '196', null], CZ: ['Czechia', '203', 'CZ'], DE: ['Germany', '276', 'DE-LU'], DK: ['Denmark', '208', 'DK1'],
   EE: ['Estonia', '233', 'EE'], ES: ['Spain', '724', 'ES'], FI: ['Finland', '246', 'FI'], FR: ['France', '250', 'FR'],
   GB: ['United Kingdom', '826', null, ['uk', 'gb']], GR: ['Greece', '300', 'GR'], HR: ['Croatia', '191', 'HR'], HU: ['Hungary', '348', 'HU'],
-  IE: ['Ireland', '372', null], IS: ['Iceland', '352', null], IT: ['Italy', '380', 'IT-North'], LI: ['Liechtenstein', '438', null],
+  IE: ['Ireland', '372', 'IE-SEM'], IS: ['Iceland', '352', null], IT: ['Italy', '380', 'IT-North'], LI: ['Liechtenstein', '438', null],
   LT: ['Lithuania', '440', 'LT'], LU: ['Luxembourg', '442', 'DE-LU'], LV: ['Latvia', '428', 'LV'], MC: ['Monaco', '492', null],
   MD: ['Moldova', '498', null], ME: ['Montenegro', '499', 'ME'], MK: ['North Macedonia', '807', 'MK'], MT: ['Malta', '470', null],
   NL: ['Netherlands', '528', 'NL'], NO: ['Norway', '578', 'NO2'], PL: ['Poland', '616', 'PL'], PT: ['Portugal', '620', 'PT'],
@@ -22,6 +22,7 @@ export const BY_NUM = Object.fromEntries(Object.entries(COUNTRIES).map(([k, v]) 
 export const BY_NAME = { kosovo: 'XK', 'n. cyprus': null };
 const ALIAS = { 'czech republic': 'CZ', czechia: 'CZ', 'bosnia and herzegovina': 'BA', 'bosnia-herzegovina': 'BA', 'great britain': 'GB', turkey: 'TR', 'türkiye': 'TR', 'republic of moldova': 'MD' };
 export function codeFromName(n) {
+  if (/^[A-Z]{2}$/.test(n.trim()) && COUNTRIES[n.trim()]) return n.trim(); // ENTSO-E proxy sends ISO codes
   n = n.toLowerCase().trim();
   if (ALIAS[n]) return ALIAS[n];
   return Object.keys(COUNTRIES).find(k => COUNTRIES[k][0].toLowerCase() === n) || null;
@@ -91,7 +92,7 @@ function queued(ep, fn) {
 async function getJSON(path, params) {
   const qs = new URLSearchParams(params).toString();
   let r = null;
-  try { r = await fetch(`/api/ec?path=${path}&${qs}`, { signal: AbortSignal.timeout(15000) }); } catch { /* no proxy or proxy timed out */ }
+  try { r = await fetch(`/api/ec?path=${path}&${qs}`, { signal: AbortSignal.timeout(28000) }); } catch { /* no proxy or proxy timed out */ }
   if (r && (r.headers.get('content-type') || '').includes('json')) {
     if (r.ok) return r.json();
     if (r.status === 404 || r.status === 422 || r.status === 400) throw new Error('no data for this country');
