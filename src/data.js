@@ -92,7 +92,8 @@ function queued(ep, fn) {
 async function getJSON(path, params) {
   const qs = new URLSearchParams(params).toString();
   let r = null;
-  try { r = await fetch(`/api/ec?path=${path}&${qs}`, { signal: AbortSignal.timeout(28000) }); } catch { /* no proxy or proxy timed out */ }
+  // flows need many upstream requests (two per border), so allow them more time
+  try { r = await fetch(`/api/ec?path=${path}&${qs}`, { signal: AbortSignal.timeout(path === 'cbpf' ? 55000 : 28000) }); } catch { /* no proxy or proxy timed out */ }
   if (r && (r.headers.get('content-type') || '').includes('json')) {
     if (r.ok) return r.json();
     if (r.status === 404 || r.status === 422 || r.status === 400) throw new Error('no data for this country');
